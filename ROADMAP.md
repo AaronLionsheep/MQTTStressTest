@@ -47,7 +47,9 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 
 ## Connector variants to compare
 
-Patch a development copy of the connector behind plugin preferences so variants can be switched without code edits:
+Patch a development copy of the connector behind plugin preferences so variants can be switched without code edits. The development copy is the fork [AaronLionsheep/Indigo-MQTT](https://github.com/AaronLionsheep/Indigo-MQTT), cloned next to this project as `../Indigo-MQTT`, with one branch per change.
+
+- [x] B: branch `perf/broker-state-updates` adds the plugin preference **Update broker last topic/payload states** (on every message, at most once a second per broker, or never). Not yet tested in Indigo.
 
 - **A (stock):** unchanged
 - **B:** no `last_topic` / `last_payload` state updates (or throttled to at most once a second per broker)
