@@ -16,10 +16,9 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 ## Done
 
 - [x] Phase 1: minimal plugin. A paho-mqtt publisher thread sends numbered, timestamped messages at a set rate. The plugin receives them through the connector's queue the same way ShellyNGMQTT does, and writes latency percentiles, throughput, drain time, and missing, duplicate and out-of-order counts to `summary.csv` and a per-run messages CSV.
+- [x] Tested phase 1 in Indigo against the stock connector (December 2026): the plugin installs, runs and reports results.
 
 ## Next
-
-- [ ] Test phase 1 in Indigo against the stock connector and confirm results are sane (no missing messages at low rates, latency in the expected range).
 - [ ] Phase 2: change-counting mode. Optionally call `indigo.devices.subscribeToChanges()` and count `deviceUpdated` calls per MQTT message, to measure the fan-out from the broker state updates directly. Keep it off by default, because subscribing makes this plugin one more receiver of the overhead it measures.
 - [ ] Phase 2: full ShellyNGMQTT pipeline. Publish Shelly-format status messages to ShellyNGMQTT test devices with fake addresses (for example `perftest-01`) and timestamp their state changes through `deviceUpdated`, to measure MQTT → connector → ShellyNGMQTT → device state.
 - [ ] External sampler script for CPU (IndigoServer, Indigo client, the connector's and ShellyNGMQTT's IndigoPluginHost processes) and client network bytes (`nettop`), writing a CSV that lines up with `summary.csv` by time and label.
