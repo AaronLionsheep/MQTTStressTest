@@ -20,6 +20,17 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 
 ## Findings
 
+### Summary
+
+- The connector's `last_topic` / `last_payload` state updates on every received message are the main per-message cost. At only 5 messages/s with small payloads they keep a remote Indigo client at about 105% CPU (one full core) and the Indigo server machine at 50–60%.
+- Turning the updates off (variant B, "Never") brings the client back to its 5–10% background and the server under 1%, and cuts p50 latency from 13.3 ms to 8.4 ms and p99 from 50.6 ms to 19.0 ms.
+- Throttling to one update a second per broker still costs the client 50–60% CPU, so the Indigo client spends far more on each device state change than its size suggests. That may be worth reporting to Indigo separately.
+- Without state updates, the rest of the connector's per-message work (triggers, queueing, fetches) doesn't load the client even at 50 messages/s. It adds some server latency (p50 8.8 ms at 5/s to 21.7 ms at 50/s); its server CPU cost, and so the value of variants C and D, is still unmeasured.
+- Delivery was complete in every run: no missing, duplicate or out-of-order messages up to 50 messages/s.
+- Real Shelly traffic arrives on many topics with mostly small payloads, so it changes these states on every message and pays the full cost.
+
+### Details
+
 - December 2026, stock connector: a remote Indigo client peaked above 100% CPU during a run of 25 messages at 5 messages/s with 200-byte payloads. This plugin writes no device states or variables and logs nothing per message, so the client load comes from the connector's per-message work, most likely the `last_topic` / `last_payload` state updates sent to every client.
 - The same run with 600-byte payloads cut the client CPU a lot and halved latency (p50 14.1 ms → 7.6 ms, p99 27.5 ms → 14.6 ms). Each run publishes to one topic, so with payloads of 512 bytes or more neither `last_topic` nor `last_payload` changes after the first message, and there is little or nothing to send to clients. With 200-byte payloads `last_payload` changes every message. This points to state changes reaching clients as the main cost, on both the server and the clients. Real Shelly traffic arrives on many topics with mostly small payloads, so it behaves like the 200-byte case.
 - Longer runs, stock connector, QoS 0:
