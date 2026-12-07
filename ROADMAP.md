@@ -21,8 +21,11 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 ## Findings
 
 - December 2026, stock connector: a remote Indigo client peaked above 100% CPU during a run of 25 messages at 5 messages/s with 200-byte payloads. This plugin writes no device states or variables and logs nothing per message, so the client load comes from the connector's per-message work, most likely the `last_topic` / `last_payload` state updates sent to every client.
+- The same run with 600-byte payloads cut the client CPU a lot and halved latency (p50 14.1 ms → 7.6 ms, p99 27.5 ms → 14.6 ms). Each run publishes to one topic, so with payloads of 512 bytes or more neither `last_topic` nor `last_payload` changes after the first message, and there is little or nothing to send to clients. With 200-byte payloads `last_payload` changes every message. This points to state changes reaching clients as the main cost, on both the server and the clients. Real Shelly traffic arrives on many topics with mostly small payloads, so it behaves like the 200-byte case.
 
 ## Next
+
+- [ ] Option to spread messages over several topics (for example `perftest/<run id>/<n>`), so `last_topic` changes every message as it does with real traffic, and payloads of 512 bytes or more can be tested with changing states.
 - [ ] Phase 2: change-counting mode. Optionally call `indigo.devices.subscribeToChanges()` and count `deviceUpdated` calls per MQTT message, to measure the fan-out from the broker state updates directly. Keep it off by default, because subscribing makes this plugin one more receiver of the overhead it measures.
 - [ ] Phase 2: full ShellyNGMQTT pipeline. Publish Shelly-format status messages to ShellyNGMQTT test devices with fake addresses (for example `perftest-01`) and timestamp their state changes through `deviceUpdated`, to measure MQTT → connector → ShellyNGMQTT → device state.
 - [ ] External sampler script for CPU (IndigoServer, Indigo client, the connector's and ShellyNGMQTT's IndigoPluginHost processes) and client network bytes (`nettop`), writing a CSV that lines up with `summary.csv` by time and label.
