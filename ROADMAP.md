@@ -29,8 +29,13 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
   | 200 bytes, 5/s, 150 messages | 104% | 14.7 ms | 24.6 ms | 61.2 ms | 67.2 ms | 0 |
   | 600 bytes, 5/s, 150 messages | 5–15% (normal background) | 8.8 ms | 13.6 ms | 20.6 ms | 62.6 ms | 0 |
   | 200 bytes, 10/s, 100 messages | 105% | 25.3 ms | 40.2 ms | 46.3 ms | 56.8 ms | 0 |
+  | 600 bytes, 10/s, 300 messages | 6–10% | 12.4 ms | 18.4 ms | 24.7 ms | 32.7 ms | 0 |
+  | 600 bytes, 25/s, 750 messages | 6–10% | 15.2 ms | 30.9 ms | 50.1 ms | 64.6 ms | 0 |
+  | 600 bytes, 50/s, 1500 messages | 6–10% | 21.7 ms | 45.2 ms | 55.2 ms | 63.5 ms | 0 |
 
   At just 5 messages/s, a state change on every message keeps a remote Indigo client fully busy on one core. Without the changes the client stays at its idle level. Doubling the rate to 10/s leaves the client at about one core (it is saturated and falls behind rather than using more) and raises the server-side p50 latency from 14.7 ms to 25.3 ms, so the per-message state update cost also grows with rate on the server. Delivery stayed complete.
+
+  Without state changes, the client stays at its background level even at 50/s, ten times the rate that saturated it with state changes. So the client load comes entirely from the state changes, and turning them off (variant B) is the change that matters for clients. The rest of the connector's per-message work (triggers, queueing, fetches) costs something on the server, with p50 latency rising from 8.8 ms at 5/s to 21.7 ms at 50/s, but 50/s without state changes is still faster than 10/s with them (25.3 ms). These runs didn't record IndigoServer or plugin host CPU, so the server-side size of variants C and D is still unmeasured. Some of the latency growth may also come from this plugin publishing and receiving in the same process.
 
 ## Next
 
