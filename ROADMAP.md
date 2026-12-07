@@ -36,6 +36,15 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
   At just 5 messages/s, a state change on every message keeps a remote Indigo client fully busy on one core. Without the changes the client stays at its idle level. Doubling the rate to 10/s leaves the client at about one core (it is saturated and falls behind rather than using more) and raises the server-side p50 latency from 14.7 ms to 25.3 ms, so the per-message state update cost also grows with rate on the server. Delivery stayed complete.
 
   Without state changes, the client stays at its background level even at 50/s, ten times the rate that saturated it with state changes. So the client load comes entirely from the state changes, and turning them off (variant B) is the change that matters for clients. The rest of the connector's per-message work (triggers, queueing, fetches) costs something on the server, with p50 latency rising from 8.8 ms at 5/s to 21.7 ms at 50/s, but 50/s without state changes is still faster than 10/s with them (25.3 ms). These runs didn't record IndigoServer or plugin host CPU, so the server-side size of variants C and D is still unmeasured. Some of the latency growth may also come from this plugin publishing and receiving in the same process.
+- Variant B (`perf/broker-state-updates`), 200 bytes, 5/s, 150 messages, QoS 0, with the Indigo client and server on separate machines:
+
+  | Setting | Client CPU | Server CPU | p50 | p95 | p99 | max | Missing |
+  |---|---|---|---|---|---|---|---|
+  | On every message | 105% | 50–60% | 13.3 ms | 29.4 ms | 50.6 ms | 50.9 ms | 0 |
+  | At most once a second | 50–60% | 10% | 9.6 ms | 22.7 ms | 51.3 ms | 86.5 ms | 0 |
+  | Never | 5–10% | under 1% | 8.4 ms | 14.5 ms | 19.0 ms | 20.5 ms | 0 |
+
+  Turning the updates off brings the client back to background and the server close to idle, which confirms the broker state updates as the cause on both machines. Throttling to one update a second still costs the client half a core, so each state change costs the client far more than its size suggests. That points to how the Indigo client handles device state changes, which may be worth reporting to Indigo separately. With "Never", latency matches the 600-byte stock runs.
 
 ## Next
 
@@ -49,7 +58,7 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 
 Patch a development copy of the connector behind plugin preferences so variants can be switched without code edits. The development copy is the fork [AaronLionsheep/Indigo-MQTT](https://github.com/AaronLionsheep/Indigo-MQTT), cloned next to this project as `../Indigo-MQTT`, with one branch per change.
 
-- [x] B: branch `perf/broker-state-updates` adds the plugin preference **Update broker last topic/payload states** (on every message, at most once a second per broker, or never). Not yet tested in Indigo.
+- [x] B: branch `perf/broker-state-updates` adds the plugin preference **Update broker last topic/payload states** (on every message, at most once a second per broker, or never). Tested in Indigo (December 2026, see Findings).
 
 - **A (stock):** unchanged
 - **B:** no `last_topic` / `last_payload` state updates (or throttled to at most once a second per broker)
