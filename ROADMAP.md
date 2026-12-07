@@ -70,6 +70,9 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 Patch a development copy of the connector behind plugin preferences so variants can be switched without code edits. The development copy is the fork [AaronLionsheep/Indigo-MQTT](https://github.com/AaronLionsheep/Indigo-MQTT), cloned next to this project as `../Indigo-MQTT`, with one branch per change.
 
 - [x] B: branch `perf/broker-state-updates` adds the plugin preference **Update broker last topic/payload states** (on every message, at most once a second per broker, or never). Tested in Indigo (December 2026, see Findings).
+- [x] C: branch `perf/reuse-broker-device`, stacked on B, passes the broker device each broker already fetched into `processReceivedMessage` instead of fetching it again. Always on; not yet tested in Indigo.
+- [x] D: branch `perf/skip-queue-trigger-execute`, stacked on C, adds **Run Trigger Actions** to Topic Component Match triggers that queue messages. Turning it off skips `indigo.trigger.execute` for that trigger; triggers saved before the option existed keep running. Not yet tested in Indigo.
+- [x] Probes: branch `perf/timing-probes`, stacked on D, adds the plugin preference **Log message handling timing**. While on, it logs count, mean, max and total time every 30 s for the broker device fetch, the whole message, `updateStatesOnServer`, `queueMessage`, `trigger.execute`, and `deviceUpdated` calls (split into the connector's own devices and others). Not meant for the upstream pull request. Install this branch to test any combination of B and D.
 
 - **A (stock):** unchanged
 - **B:** no `last_topic` / `last_payload` state updates (or throttled to at most once a second per broker)
