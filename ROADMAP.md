@@ -59,6 +59,7 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 
 ## Next
 
+- [ ] Run [TEST_PLAN.md](TEST_PLAN.md) against the `perf/timing-probes` branch to measure variants B, C and D on the server and client.
 - [ ] Option to spread messages over several topics (for example `perftest/<run id>/<n>`), so `last_topic` changes every message as it does with real traffic, and payloads of 512 bytes or more can be tested with changing states.
 - [ ] Phase 2: change-counting mode. Optionally call `indigo.devices.subscribeToChanges()` and count `deviceUpdated` calls per MQTT message, to measure the fan-out from the broker state updates directly. Keep it off by default, because subscribing makes this plugin one more receiver of the overhead it measures.
 - [ ] Phase 2: full ShellyNGMQTT pipeline. Publish Shelly-format status messages to ShellyNGMQTT test devices with fake addresses (for example `perftest-01`) and timestamp their state changes through `deviceUpdated`, to measure MQTT → connector → ShellyNGMQTT → device state.
@@ -72,7 +73,7 @@ Patch a development copy of the connector behind plugin preferences so variants 
 - [x] B: branch `perf/broker-state-updates` adds the plugin preference **Update broker last topic/payload states** (on every message, at most once a second per broker, or never). Tested in Indigo (December 2026, see Findings).
 - [x] C: branch `perf/reuse-broker-device`, stacked on B, passes the broker device each broker already fetched into `processReceivedMessage` instead of fetching it again. Always on; not yet tested in Indigo.
 - [x] D: branch `perf/skip-queue-trigger-execute`, stacked on C, adds **Run Trigger Actions** to Topic Component Match triggers that queue messages. Turning it off skips `indigo.trigger.execute` for that trigger; triggers saved before the option existed keep running. Not yet tested in Indigo.
-- [x] Probes: branch `perf/timing-probes`, stacked on D, adds the plugin preference **Log message handling timing**. While on, it logs count, mean, max and total time every 30 s for the broker device fetch, the whole message, `updateStatesOnServer`, `queueMessage`, `trigger.execute`, and `deviceUpdated` calls (split into the connector's own devices and others). Not meant for the upstream pull request. Install this branch to test any combination of B and D.
+- [x] Probes: branch `perf/timing-probes`, stacked on D, adds the plugin preference **Log message handling timing**. While on, **Plugins → MQTT Connector → Log Message Timing Summary** logs count, mean, max and total time since the last summary for the broker device fetch, the whole message, `updateStatesOnServer`, `queueMessage`, `trigger.execute`, and `deviceUpdated` calls (split into the connector's own devices and others). Not meant for the upstream pull request. Install this branch to test any combination of B and D.
 
 - **A (stock):** unchanged
 - **B:** no `last_topic` / `last_payload` state updates (or throttled to at most once a second per broker)
