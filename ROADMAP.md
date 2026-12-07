@@ -22,6 +22,14 @@ The connector itself calls `indigo.devices.subscribeToChanges()` (to publish dev
 
 - December 2026, stock connector: a remote Indigo client peaked above 100% CPU during a run of 25 messages at 5 messages/s with 200-byte payloads. This plugin writes no device states or variables and logs nothing per message, so the client load comes from the connector's per-message work, most likely the `last_topic` / `last_payload` state updates sent to every client.
 - The same run with 600-byte payloads cut the client CPU a lot and halved latency (p50 14.1 ms → 7.6 ms, p99 27.5 ms → 14.6 ms). Each run publishes to one topic, so with payloads of 512 bytes or more neither `last_topic` nor `last_payload` changes after the first message, and there is little or nothing to send to clients. With 200-byte payloads `last_payload` changes every message. This points to state changes reaching clients as the main cost, on both the server and the clients. Real Shelly traffic arrives on many topics with mostly small payloads, so it behaves like the 200-byte case.
+- Longer runs, 150 messages at 5/s (30 s), stock connector:
+
+  | Payload | Remote client CPU (steady) | p50 | p95 | p99 | max | Missing |
+  |---|---|---|---|---|---|---|
+  | 200 bytes | 104% | 14.7 ms | 24.6 ms | 61.2 ms | 67.2 ms | 0 |
+  | 600 bytes | 5–15% (normal background) | 8.8 ms | 13.6 ms | 20.6 ms | 62.6 ms | 0 |
+
+  At just 5 messages/s, a state change on every message keeps a remote Indigo client fully busy on one core. Without the changes the client stays at its idle level.
 
 ## Next
 
