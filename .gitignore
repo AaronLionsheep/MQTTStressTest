@@ -1,0 +1,9 @@
+.DS_Store
+.idea
+*.pyc
+.coverage
+__pycache__
+.pytest_cache
+.ruff_cache
+MQTTStressTest.indigoPlugin/Contents/Packages
+MQTTStressTest.indigoPlugin.zip

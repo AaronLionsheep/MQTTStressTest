@@ -1,0 +1,13 @@
+name: mqttstresstest-dev
+channels:
+  - conda-forge
+dependencies:
+  - python ~=3.13.0
+  - ruff
+  - pytest >=9
+  - pytest-cov
+  - uv
+  - gh
+  - pip
+  - pip:
+    - -r MQTTStressTest.indigoPlugin/Contents/Server\ Plugin/requirements.txt

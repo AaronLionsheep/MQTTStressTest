@@ -1,0 +1,6 @@
+# Packages the plugin imports directly, with only the version limits it needs.
+# requirements.txt is generated from this file; don't edit it by hand. After changing this file, run from the repo root:
+#   scripts/compile-requirements.sh
+
+# 2.0 added CallbackAPIVersion, which plugin.py uses
+paho-mqtt>=2

@@ -1,0 +1,8 @@
+[pytest]
+addopts = [
+    "-v",
+    "-p pytest_cov",
+    "--cov=MQTTStressTest.indigoPlugin/Contents/Server Plugin",
+    "--cov-report=term-missing"
+]
+pythonpath = ["MQTTStressTest.indigoPlugin/Contents/Server Plugin"]

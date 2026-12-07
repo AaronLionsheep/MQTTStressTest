@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<MenuItems>
+    <MenuItem id="start-test">
+        <Name>Start Stress Test...</Name>
+        <CallbackMethod>start_test</CallbackMethod>
+        <ButtonTitle>Start</ButtonTitle>
+        <ConfigUI>
+            <Field id="label" type="textfield" defaultValue="">
+                <Label>Label:</Label>
+            </Field>
+            <Field id="label-help" type="label" fontColor="darkgray" fontSize="small" alignWithControl="true">
+                <Label>Names the variant being tested (for example "stock" or "no-states") in summary.csv.</Label>
+            </Field>
+
+            <Field id="rate" type="textfield" defaultValue="20">
+                <Label>Messages per second:</Label>
+            </Field>
+
+            <Field id="count" type="textfield" defaultValue="1000">
+                <Label>Message count:</Label>
+            </Field>
+
+            <Field id="payload-size" type="textfield" defaultValue="200">
+                <Label>Payload size (bytes):</Label>
+            </Field>
+            <Field id="payload-size-help" type="label" fontColor="darkgray" fontSize="small" alignWithControl="true">
+                <Label>The MQTT Connector stores payloads under 512 bytes in its last_payload state and "..." for larger ones.</Label>
+            </Field>
+
+            <Field id="qos" type="menu" defaultValue="0">
+                <Label>QoS:</Label>
+                <List>
+                    <Option value="0">0</Option>
+                    <Option value="1">1</Option>
+                    <Option value="2">2</Option>
+                </List>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
+
+    <MenuItem id="stop-test">
+        <Name>Stop Stress Test</Name>
+        <CallbackMethod>stop_test</CallbackMethod>
+    </MenuItem>
+</MenuItems>

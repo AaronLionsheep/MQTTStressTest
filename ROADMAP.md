@@ -1,0 +1,47 @@
+# Roadmap
+
+This plugin exists to measure how much the [MQTT Connector](https://github.com/FlyingDiver/Indigo-MQTT) plugin's per-message work costs Indigo, so proposed changes to the connector can be backed by numbers. Update this file as items are finished or plans change.
+
+## Background
+
+For every received MQTT message, the connector (as of the version read in December 2026):
+
+1. Fetches the broker device twice: `indigo.devices[...]` in `mqtt_broker.py` `on_message` and again in `plugin.py` `processReceivedMessage`.
+2. Updates the broker's `last_topic` and `last_payload` states with `updateStatesOnServer`, unconditionally. Payloads of 512 bytes or more are stored as `...`. Each update goes to every Indigo client and every plugin that called `indigo.devices.subscribeToChanges()`.
+3. Calls `indigo.trigger.execute(trigger)` for every matching trigger, including `topicMatch` triggers that only queue messages.
+4. Queues the message and sends the `message_queued` broadcast; consumers then call `fetchQueuedMessage` until the queue is empty.
+
+The connector itself calls `indigo.devices.subscribeToChanges()` (to publish device changes), so each of its own broker state updates comes back to it as a `deviceUpdated` call that it discards.
+
+## Done
+
+- [x] Phase 1: minimal plugin. A paho-mqtt publisher thread sends numbered, timestamped messages at a set rate. The plugin receives them through the connector's queue the same way ShellyNGMQTT does, and writes latency percentiles, throughput, drain time, and missing, duplicate and out-of-order counts to `summary.csv` and a per-run messages CSV.
+
+## Next
+
+- [ ] Test phase 1 in Indigo against the stock connector and confirm results are sane (no missing messages at low rates, latency in the expected range).
+- [ ] Phase 2: change-counting mode. Optionally call `indigo.devices.subscribeToChanges()` and count `deviceUpdated` calls per MQTT message, to measure the fan-out from the broker state updates directly. Keep it off by default, because subscribing makes this plugin one more receiver of the overhead it measures.
+- [ ] Phase 2: full ShellyNGMQTT pipeline. Publish Shelly-format status messages to ShellyNGMQTT test devices with fake addresses (for example `perftest-01`) and timestamp their state changes through `deviceUpdated`, to measure MQTT → connector → ShellyNGMQTT → device state.
+- [ ] External sampler script for CPU (IndigoServer, Indigo client, the connector's and ShellyNGMQTT's IndigoPluginHost processes) and client network bytes (`nettop`), writing a CSV that lines up with `summary.csv` by time and label.
+- [ ] Optional external publisher script for high-rate runs, so publishing doesn't share a process and GIL with the receiver.
+
+## Connector variants to compare
+
+Patch a development copy of the connector behind plugin preferences so variants can be switched without code edits:
+
+- **A (stock):** unchanged
+- **B:** no `last_topic` / `last_payload` state updates (or throttled to at most once a second per broker)
+- **C:** B, plus the broker device passed into `processReceivedMessage` instead of fetched twice
+- **D:** C, plus no `indigo.trigger.execute` for `topicMatch` triggers that only queue messages
+
+For each variant, run at several rates (for example 1×, 5× and 10× real Shelly traffic), with payloads both under and over 512 bytes, 3 runs each, and compare medians.
+
+## Afterwards
+
+- [ ] Write up the results and open an issue or pull request on FlyingDiver/Indigo-MQTT proposing the changes the numbers support.
+
+## Known limitations
+
+- Latency includes this plugin's own fetch path: it waits on an event set by the broadcast, then calls `fetchQueuedMessage` until the queue is empty. ShellyNGMQTT instead polls every 0.1 s, so its real latency is higher by up to 100 ms.
+- The plugin can't see client CPU or network use; those need external sampling.
+- Only plugin-independent logic (`stress/messages.py`, `stress/results.py`) has unit tests. `plugin.py` needs Indigo, and could be tested with [pytest-indigo](https://github.com/AaronLionsheep/pytest-indigo) once it supports the needed parts of the API.

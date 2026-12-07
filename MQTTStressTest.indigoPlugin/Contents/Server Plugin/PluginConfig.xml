@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<PluginConfig>
+    <Field id="broker-heading" type="label" fontSize="regular">
+        <Label>MQTT broker the test messages are published to:</Label>
+    </Field>
+    <Field id="host" type="textfield" defaultValue="localhost">
+        <Label>Host:</Label>
+    </Field>
+    <Field id="port" type="textfield" defaultValue="1883">
+        <Label>Port:</Label>
+    </Field>
+    <Field id="username" type="textfield" defaultValue="">
+        <Label>Username:</Label>
+    </Field>
+    <Field id="password" type="textfield" defaultValue="" secure="true">
+        <Label>Password:</Label>
+    </Field>
+
+    <Field id="separator-1" type="separator"/>
+
+    <Field id="topic-prefix" type="textfield" defaultValue="perftest">
+        <Label>Topic prefix:</Label>
+    </Field>
+    <Field id="topic-prefix-help" type="label" fontColor="darkgray" fontSize="small" alignWithControl="true">
+        <Label>Messages are published to &lt;prefix&gt;/&lt;run id&gt;. The MQTT Connector broker must subscribe to &lt;prefix&gt;/#.</Label>
+    </Field>
+
+    <Field id="message-type" type="textfield" defaultValue="perftest">
+        <Label>Message type:</Label>
+    </Field>
+    <Field id="message-type-help" type="label" fontColor="darkgray" fontSize="small" alignWithControl="true">
+        <Label>The message type the MQTT Connector's Topic Component Match trigger queues for these topics.</Label>
+    </Field>
+
+    <Field id="results-folder" type="textfield" defaultValue="">
+        <Label>Results folder:</Label>
+    </Field>
+    <Field id="results-folder-help" type="label" fontColor="darkgray" fontSize="small" alignWithControl="true">
+        <Label>Leave blank to use the plugin's logs folder.</Label>
+    </Field>
+</PluginConfig>
